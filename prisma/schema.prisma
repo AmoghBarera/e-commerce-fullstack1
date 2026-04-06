@@ -1,0 +1,94 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Category {
+  id       String    @id @default(cuid())
+  slug     String    @unique
+  name     String
+  products Product[]
+}
+
+model Product {
+  id              String      @id @default(cuid())
+  slug            String      @unique
+  name            String
+  description     String
+  priceCents      Int
+  compareAtCents  Int?
+  sku             String      @unique
+  stock           Int         @default(0)
+  imageUrl        String
+  brand           String      @default("")
+  color           String      @default("")
+  material        String      @default("")
+  featured        Boolean     @default(false)
+  categoryId      String
+  category        Category    @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  reviews         Review[]
+  orderItems      OrderItem[]
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  @@index([categoryId])
+  @@index([priceCents])
+  @@index([brand])
+  @@index([color])
+  @@index([material])
+  @@index([name])
+}
+
+enum ReviewStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+model Review {
+  id          String       @id @default(cuid())
+  productId   String
+  product     Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  authorName  String
+  authorEmail String
+  rating      Int
+  title       String
+  body        String
+  status      ReviewStatus @default(PENDING)
+  createdAt   DateTime     @default(now())
+
+  @@index([productId, status])
+}
+
+enum OrderStatus {
+  PENDING_PAYMENT
+  PAID
+  CANCELLED
+}
+
+model Order {
+  id               String      @id @default(cuid())
+  customerEmail    String
+  status           OrderStatus @default(PENDING_PAYMENT)
+  stripeSessionId  String?     @unique
+  totalCents       Int
+  currency         String      @default("usd")
+  createdAt        DateTime    @default(now())
+  items            OrderItem[]
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product @relation(fields: [productId], references: [id], onDelete: Restrict)
+  quantity       Int
+  priceCentsSnap Int
+
+  @@index([orderId])
+}
